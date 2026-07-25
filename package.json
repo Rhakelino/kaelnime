@@ -7,8 +7,7 @@
     "build": "next build --turbopack",
     "start": "next start",
     "lint": "eslint",
-    "postinstall": "prisma generate",
-    "vercel-build": "prisma db push --accept-data-loss && next build --turbopack"
+    "vercel-build": "next build --turbopack"
   },
   "dependencies": {
     "@heroicons/react": "^2.2.0",
