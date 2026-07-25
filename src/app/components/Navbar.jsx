@@ -3,8 +3,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 
-// 1. Terima 'user' sebagai prop
-const Navbar = ({ user }) => { 
+const Navbar = () => { 
   const [isOpen, setIsOpen] = useState(false);
 
   // 2. Buat daftar link dasar
@@ -15,21 +14,11 @@ const Navbar = ({ user }) => {
     { href: "/schedule", name: "Schedule" },
   ];
 
-  // 3. Tambahkan link dinamis berdasarkan 'user'
-  if (user) {
-    // Jika user ada (login)
-    navLinks.push({ href: "/users/dashboard", name: "Dashboard" });
-    navLinks.push({ href: "/api/auth/signout", name: "Logout" });
-  } else {
-    // Jika user tidak ada (logout)
-    navLinks.push({ href: "/api/auth/signin", name: "Login" });
-  }
-
   return (
     <nav className="w-full md:pt-10 pt-5 relative z-50">
       <div className="container mx-auto flex justify-center items-center px-4">
         {/* === Menu Desktop === */}
-        {/* 4. 'navLinks' sekarang sudah dinamis */}
+        {/* Menu Desktop */}
         <ul className="hidden md:flex items-center space-x-6">
           {navLinks.map((link) => (
             <li key={link.href}> {/* Gunakan href sebagai key */}
@@ -76,7 +65,7 @@ const Navbar = ({ user }) => {
         transition-all duration-300 ease-in-out overflow-hidden
         ${isOpen ? 'max-h-screen shadow-lg' : 'max-h-0'}
       `}>
-        {/* 5. 'navLinks' di sini juga sudah dinamis */}
+        {/* Menu Dropdown Mobile */}
         <ul className="flex flex-col p-4">
           {navLinks.map((link) => (
             <li key={link.href} className="w-full"> {/* Gunakan href sebagai key */}

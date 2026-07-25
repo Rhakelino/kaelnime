@@ -3,7 +3,6 @@
 // 1. Impor 'useSearchParams'
 import React, { useState, useEffect, useMemo } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { useSession } from 'next-auth/react';
 import Link from 'next/link';
 import { ChevronLeftIcon, ChevronRightIcon, PlayCircleIcon } from '@heroicons/react/24/solid';
 import ResponsiveBreadcrumb from '@/app/components/ResponsiveBreadcrumb';
@@ -53,7 +52,6 @@ function ErrorDisplay({ message, animeSlug }) {
 
 // 2. Buat Komponen Konten terpisah untuk menggunakan useSearchParams
 function WatchPageContent({ params, episodeSlug }) {
-  const { data: session, status: sessionStatus } = useSession();
   const searchParams = useSearchParams();
 
   // State (Tidak berubah)
@@ -64,15 +62,7 @@ function WatchPageContent({ params, episodeSlug }) {
   const [currentStreamUrl, setCurrentStreamUrl] = useState(null);
   const [activeIdentifier, setActiveIdentifier] = useState(null);
   const [isSwitchingServer, setIsSwitchingServer] = useState(false);
-  const [isValidPrev, setIsValidPrev] = useState(false);
-  const [isValidNext, setIsValidNext] = useState(false);
   const [animeInfo, setAnimeInfo] = useState(null);
-
-  // State untuk tracking waktu menonton
-  const [watchStartTime, setWatchStartTime] = useState(null);
-  const [accumulatedMinutes, setAccumulatedMinutes] = useState(0);
-  const [showLevelUpNotif, setShowLevelUpNotif] = useState(false);
-  const [newLevel, setNewLevel] = useState(null);
 
   const apiUrl = process.env.NEXT_PUBLIC_API_URL;
 
@@ -91,12 +81,11 @@ function WatchPageContent({ params, episodeSlug }) {
       setServers([]);
       setEpisodeTitle(null);
       // setAnimeInfo(null); // Kita tidak reset di sini lagi
-      setIsValidPrev(false);
-      setIsValidNext(false);
 
       try {
-        // --- HANYA FETCH 1: Ambil Data Episode (Streams) ---
-        const episodeResponse = await fetch(`${apiUrl}/episode/${episodeSlug}`);
+        // Panggil route proxy Next.js alih-alih API Third-Party langsung 
+        // untuk menghindari CORS block oleh browser.
+        const episodeResponse = await fetch(`/api/proxy?endpoint=episode/${episodeSlug}`);
         if (!episodeResponse.ok) {
           throw new Error(`Gagal mengambil data episode. Status: ${episodeResponse.status}`);
         }
@@ -152,102 +141,6 @@ function WatchPageContent({ params, episodeSlug }) {
   }, [episodeSlug, apiUrl, searchParams]); // 'searchParams' tetap di sini
 
 
-  // --- useEffect Simpan Riwayat ---
-  // (Tidak berubah, ini akan bekerja setelah 'animeInfo' di-set)
-  useEffect(() => {
-    if (animeInfo && animeInfo.slug && animeInfo.title && animeInfo.image && sessionStatus !== 'loading' && session) {
-      
-      const saveHistory = async () => {
-        try {
-          await fetch('/api/history', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              animeId: animeInfo.slug,
-              episodeId: episodeSlug,
-              title: animeInfo.title,
-              image: animeInfo.image,
-            }),
-          });
-          console.log(`Riwayat disimpan (${episodeSlug}). Cek database Anda.`);
-        } catch (err) {
-          console.error("Gagal menyimpan riwayat:", err);
-        }
-      };
-      
-      saveHistory();
-    }
-  }, [animeInfo, session, sessionStatus, episodeSlug]);
-
-  // --- useEffect untuk Tracking Waktu Menonton ---
-  useEffect(() => {
-    // Hanya track jika user sudah login dan sedang menonton
-    if (!session || !episodeSlug || !currentStreamUrl) {
-      return;
-    }
-
-    // Set waktu mulai menonton
-    const startTime = Date.now();
-    setWatchStartTime(startTime);
-    setAccumulatedMinutes(0);
-    let localAccumulatedMinutes = 0;
-
-    // Timer: setiap 2 menit, kirim progress ke server
-    const trackingInterval = setInterval(async () => {
-      const minutesWatched = 2; // 2 menit per interval
-
-      try {
-        const response = await fetch('/api/watch-progress', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            episodeId: episodeSlug,
-            watchDuration: minutesWatched,
-          }),
-        });
-
-        if (response.ok) {
-          const data = await response.json();
-          localAccumulatedMinutes += minutesWatched;
-          setAccumulatedMinutes(localAccumulatedMinutes);
-          
-          // Tampilkan notifikasi jika naik level
-          if (data.leveledUp) {
-            setNewLevel(data.level);
-            setShowLevelUpNotif(true);
-            setTimeout(() => setShowLevelUpNotif(false), 5000); // Hilang setelah 5 detik
-          }
-          
-          console.log(`Progress tersimpan: +${minutesWatched} menit. Total: ${data.totalWatchMinutes} menit, Level: ${data.level}`);
-        }
-      } catch (err) {
-        console.error("Gagal menyimpan progress:", err);
-      }
-    }, 2 * 60 * 1000); // 2 menit = 120,000 ms
-
-    // Cleanup: hentikan timer saat component unmount atau pindah episode
-    return () => {
-      clearInterval(trackingInterval);
-      
-      // Simpan sisa waktu yang belum tersimpan (jika ada)
-      const timeElapsed = Date.now() - startTime;
-      const remainingMinutes = Math.floor(timeElapsed / 60000) - localAccumulatedMinutes;
-      
-      if (remainingMinutes > 0) {
-        // Send final update (fire and forget)
-        fetch('/api/watch-progress', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            episodeId: episodeSlug,
-            watchDuration: remainingMinutes,
-          }),
-        }).catch(err => console.error("Gagal menyimpan progress akhir:", err));
-      }
-    };
-  }, [session, episodeSlug, currentStreamUrl]);
-
-
   // --- Sisa kode tidak berubah ---
 
   // Fungsi Handle Klik Server
@@ -272,34 +165,12 @@ function WatchPageContent({ params, episodeSlug }) {
     return { prevSlug, nextSlug };
   }, [episodeSlug]);
 
-  // useEffect untuk Memverifikasi Keberadaan Episode Next/Prev
-  useEffect(() => {
-    const checkEpisodeExistence = async () => {
-      if (prevSlug) {
-        try {
-          const response = await fetch(`${apiUrl}/episode/${prevSlug}`, { method: 'HEAD' });
-          setIsValidPrev(response.ok);
-        } catch (error) {
-          console.error("Error checking prevSlug:", error);
-          setIsValidPrev(false);
-        }
-      } else {
-        setIsValidPrev(false);
-      }
-      if (nextSlug) {
-        try {
-          const response = await fetch(`${apiUrl}/episode/${nextSlug}`, { method: 'HEAD' });
-          setIsValidNext(response.ok);
-        } catch (error) {
-          console.error("Error checking nextSlug:", error);
-          setIsValidNext(false);
-        }
-      } else {
-        setIsValidNext(false);
-      }
-    };
-    if (prevSlug || nextSlug) checkEpisodeExistence();
-  }, [prevSlug, nextSlug, apiUrl]);
+  // HAPUS useEffect verifikasi API karena kena CORS di client-side.
+  // Tombol Next/Prev akan selalu muncul jika slug ter-generate. 
+  // Jika ternyata episode belum ada (misal nonton ep terbaru lalu klik next),
+  // saat masuk halaman akan nampilin error "Data tidak ditemukan" (sudah ditangani).
+  const isValidPrev = !!prevSlug;
+  const isValidNext = !!nextSlug;
 
 
   if (isLoading) {
@@ -323,25 +194,6 @@ function WatchPageContent({ params, episodeSlug }) {
 
   return (
     <div className="min-h-screen bg-black text-white">
-      {/* Notifikasi Level Up */}
-      {showLevelUpNotif && (
-        <div className="fixed top-4 right-4 z-50 bg-gradient-to-r from-yellow-400 via-purple-600 to-pink-600 text-white px-6 py-4 rounded-lg shadow-2xl animate-bounce">
-          <div className="flex items-center gap-3">
-            <span className="text-4xl">🎉</span>
-            <div>
-              <p className="font-bold text-lg flex items-center gap-2">
-                <span>Level Up!</span>
-                {newLevel >= 13 && <span className="text-2xl">👑</span>}
-                {newLevel >= 10 && newLevel < 13 && <span className="text-2xl">⭐</span>}
-                {newLevel >= 7 && newLevel < 10 && <span className="text-2xl">💎</span>}
-                {newLevel >= 5 && newLevel < 7 && <span className="text-2xl">🎓</span>}
-              </p>
-              <p className="text-sm">Sekarang kamu Level {newLevel}</p>
-            </div>
-          </div>
-        </div>
-      )}
-
       <div className="container mx-auto px-4 py-8">
         <ResponsiveBreadcrumb crumbs={breadcrumbs} />
 

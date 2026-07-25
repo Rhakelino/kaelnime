@@ -6,7 +6,6 @@ import Header from "@/app/components/Header";
 import HeroSection from "@/app/components/HeroSection";
 import React from 'react';
 import Navbar from "./components/Navbar"; 
-import { AuthUserSession } from "./libs/auth-libs"; 
 
 // ... (Komponen ApiWarningMessage dan AnimeListSkeleton Anda tidak berubah) ...
 function ApiWarningMessage({ sectionTitle }) {
@@ -42,7 +41,7 @@ async function fetchAndFilterAnime(baseUrl, endpoint, desiredLimit = 10) {
       if (!response.ok) {
         console.error(`Gagal fetch ${endpoint} page ${currentPage}: Status ${response.status}`);
         hasNextPage = false; // Hentikan loop jika halaman gagal di-fetch
-        continue; // Lanjut ke iterasi loop berikutnya (yang akan gagal)
+        break; // Keluar loop langsung. Jangan continue loop.
       }
 
       const data = await response.json();
@@ -82,7 +81,6 @@ async function fetchAndFilterAnime(baseUrl, endpoint, desiredLimit = 10) {
 // Komponen Home Anda (sudah async)
 const Home = async () => {
   const apiUrl = process.env.NEXT_PUBLIC_API_URL;
-  const user = await AuthUserSession();
 
   let animeOngoing = [];
   let animeComplete = [];
@@ -127,7 +125,7 @@ const Home = async () => {
   // 4. Render halaman. 
   return (
     <>
-      <Navbar user={user} />
+      <Navbar />
       <HeroSection />
 
       <Header title="Anime OnGoing" />

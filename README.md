@@ -1,36 +1,94 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# 🎬 Kaelnime
 
-## Getting Started
+> Platform Web Streaming Anime Subtitle Indonesia yang cepat, responsif, dan modern.
 
-First, run the development server:
+Dibangun menggunakan arsitektur terbaru **Next.js 15 (App Router)** dengan **Turbopack** untuk pengalaman pengembangan yang super cepat.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## 🚀 Fitur Utama
+
+- **Katalog Anime Lengkap:** Menampilkan daftar anime Ongoing dan Completed.
+- **Performa Tinggi:** Memanfaatkan Server-Side Rendering (SSR) dari Next.js.
+- **Desain Responsif:** Tampilan optimal di berbagai ukuran layar (Mobile, Tablet, Desktop).
+- **UI/UX Modern:** Ditenagai oleh Tailwind CSS v4.
+
+## 🛠️ Teknologi yang Digunakan
+
+- **Framework:** [Next.js 15](https://nextjs.org/) (App Router)
+- **UI Library:** [React 19](https://react.dev/)
+- **Styling:** [Tailwind CSS v4](https://tailwindcss.com/)
+- **Database ORM:** [Prisma v6](https://www.prisma.io/)
+- **Font:** [Geist Font Family](https://vercel.com/font)
+
+## 📦 Prasyarat
+
+Sebelum memulai, pastikan sistem Anda sudah terinstal:
+- [Node.js](https://nodejs.org/) (v18.17 atau lebih baru)
+- npm / yarn / pnpm
+
+## ⚙️ Konfigurasi Environment
+
+Buat file `.env` di root direktori dan sesuaikan variabel berikut:
+
+```env
+# URL API untuk sumber data anime
+NEXT_PUBLIC_API_URL=https://www.sankavollerei.com/anime/animasu
+
+# Konfigurasi Database (Ganti dengan URL database Anda yang aktif)
+DATABASE_URL=postgresql://user:password@host/dbname?sslmode=require
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## 💻 Cara Menjalankan di Lokal
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
+1. **Clone repositori**
+   ```bash
+   git clone https://github.com/username/kaelnime.git
+   cd kaelnime
+   ```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+2. **Instal dependensi**
+   ```bash
+   npm install
+   ```
 
-## Learn More
+3. **Sinkronisasi skema database**
+   ```bash
+   npx prisma generate
+   npx prisma db push
+   ```
 
-To learn more about Next.js, take a look at the following resources:
+4. **Jalankan server pengembangan**
+   ```bash
+   npm run dev
+   ```
+   Buka [http://localhost:3000](http://localhost:3000) di browser Anda.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## 📁 Struktur Folder Utama
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```text
+kaelnime/
+├── prisma/              # Skema database dan konfigurasi Prisma
+├── public/              # Aset statis (gambar, ikon)
+├── src/
+│   └── app/             # Routing Next.js (App Router)
+│       ├── components/  # Komponen UI modular (Navbar, Header, dll)
+│       ├── libs/        # Fungsi utilitas dan helper API
+│       └── ...          # Halaman route (detail, search, watch, dll)
+├── .env                 # Variabel lingkungan
+├── package.json         # Konfigurasi dependensi npm
+└── eslint.config.mjs    # Aturan linter
+```
 
-## Deploy on Vercel
+## 📜 Daftar Perintah (Scripts)
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- `npm run dev` : Menjalankan server lokal dengan Turbopack.
+- `npm run build` : Mem-build aplikasi untuk produksi.
+- `npm run start` : Menjalankan aplikasi versi produksi setelah di-build.
+- `npm run lint` : Mengecek masalah kode dengan ESLint.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## ☁️ Deployment
+
+Aplikasi ini sangat cocok di-deploy menggunakan [Vercel](https://vercel.com/):
+1. Push kode ke GitHub/GitLab/Bitbucket.
+2. Import project di dashboard Vercel.
+3. Tambahkan environment variables (`DATABASE_URL`, `NEXT_PUBLIC_API_URL`).
+4. Klik Deploy.
